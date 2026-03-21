@@ -18,12 +18,12 @@ function Home() {
           </p>
 
           <div className="hero-actions">
-            <Link to="/review" className="hero-button primary-hero-button">
-              Get Resume Feedback
-            </Link>
-            <Link to="/tips" className="hero-button secondary-hero-button">
-              Resume Tips
-            </Link>
+           <Link to="/review" className="hero-button primary-hero-button hover-pop-button">
+  Get Resume Feedback
+</Link>
+<Link to="/tips" className="hero-button secondary-hero-button hover-pop-button">
+  Resume Tips
+</Link>
           </div>
         </div>
 

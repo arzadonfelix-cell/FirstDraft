@@ -7,6 +7,8 @@ function Review() {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [uploadedFileName, setUploadedFileName] = useState("");
+  const [isDragging, setIsDragging] = useState(false);
 
   const weakSample = `John Doe
 McGill University
@@ -50,13 +52,16 @@ Personal Resume Builder Website
 Skills
 Python, React, JavaScript, Excel, teamwork, communication`;
 
-  async function handleSubmit() {
+  async function handleSubmit(textOverride) {
     setError("");
     setFeedback(null);
     setCopied(false);
 
-    if (!resumeText.trim()) {
-      setError("Please paste your resume before analyzing.");
+    const textToAnalyze =
+      typeof textOverride === "string" ? textOverride : resumeText;
+
+    if (!textToAnalyze.trim()) {
+      setError("Please paste your resume or upload a PDF before analyzing.");
       return;
     }
 
@@ -68,7 +73,7 @@ Python, React, JavaScript, Excel, teamwork, communication`;
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ resumeText }),
+        body: JSON.stringify({ resumeText: textToAnalyze }),
       });
 
       const data = await response.json();
@@ -78,11 +83,85 @@ Python, React, JavaScript, Excel, teamwork, communication`;
       }
 
       setFeedback(data);
+      setTimeout(() => {
+  document.querySelector(".results-panel")?.scrollIntoView({
+    behavior: "smooth",
+  });
+}, 100);
     } catch (err) {
       setError(err.message || "Something went wrong.");
     } finally {
       setIsLoading(false);
     }
+  }
+
+  async function processPdfFile(file) {
+    if (!file) return;
+
+    if (file.type !== "application/pdf") {
+      setError("Please upload a PDF file.");
+      setUploadedFileName("");
+      return;
+    }
+
+    setError("");
+    setFeedback(null);
+    setCopied(false);
+    setUploadedFileName(file.name);
+    setIsLoading(true);
+
+    try {
+      const formData = new FormData();
+      formData.append("resume", file);
+
+      const response = await fetch("http://localhost:5000/api/upload-resume", {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to upload PDF.");
+      }
+
+      const extractedText = data.text || "";
+      setResumeText(extractedText);
+
+      if (extractedText.trim()) {
+        await handleSubmit(extractedText);
+      } else {
+        setError("Could not extract text from the uploaded PDF.");
+      }
+    } catch (err) {
+      setError(err.message || "Failed to upload PDF.");
+      setUploadedFileName("");
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  function handlePdfUpload(event) {
+    const file = event.target.files[0];
+    processPdfFile(file);
+  }
+
+  function handleDragOver(event) {
+    event.preventDefault();
+    setIsDragging(true);
+  }
+
+  function handleDragLeave(event) {
+    event.preventDefault();
+    setIsDragging(false);
+  }
+
+  function handleDrop(event) {
+    event.preventDefault();
+    setIsDragging(false);
+
+    const file = event.dataTransfer.files[0];
+    processPdfFile(file);
   }
 
   async function handleCopyFeedback() {
@@ -118,6 +197,7 @@ ${feedback.nextSteps.map((item) => `- ${item}`).join("\n")}
     setFeedback(null);
     setError("");
     setCopied(false);
+    setUploadedFileName("");
 
     if (type === "weak") {
       setResumeText(weakSample);
@@ -142,8 +222,8 @@ ${feedback.nextSteps.map((item) => `- ${item}`).join("\n")}
         <div>
           <h1>Resume Review</h1>
           <p className="review-subtext">
-            Paste your resume below, test with a sample, and get structured
-            feedback on strengths, gaps, and next steps.
+            Paste your resume below, test with a sample, or upload a PDF for
+            feedback.
           </p>
         </div>
       </div>
@@ -153,7 +233,7 @@ ${feedback.nextSteps.map((item) => `- ${item}`).join("\n")}
           <div className="panel-top">
             <h2>Your Resume</h2>
             <p className="panel-text">
-              
+              Paste plain text, load a sample, or upload a PDF.
             </p>
           </div>
 
@@ -181,6 +261,36 @@ ${feedback.nextSteps.map((item) => `- ${item}`).join("\n")}
             </button>
           </div>
 
+          <div
+            className={`upload-section drag-upload-zone ${
+              isDragging ? "drag-active" : ""
+            }`}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+          >
+            <label htmlFor="pdf-upload" className="upload-zone-label">
+              <div className="upload-icon">📄</div>
+              <h3>Upload Resume PDF</h3>
+              <p>Drag and drop your PDF here, or click to browse.</p>
+              <span className="upload-zone-button">Choose PDF</span>
+            </label>
+
+            <input
+              id="pdf-upload"
+              type="file"
+              accept=".pdf"
+              onChange={handlePdfUpload}
+              className="hidden-file-input"
+            />
+
+            {uploadedFileName && (
+              <p className="upload-success">
+  ✅ Resume uploaded — Successfully Analyzed
+</p>
+            )}
+          </div>
+
           <textarea
             placeholder="Paste your resume here..."
             value={resumeText}
@@ -193,7 +303,11 @@ ${feedback.nextSteps.map((item) => `- ${item}`).join("\n")}
           </div>
 
           <div className="button-row">
-            <button onClick={handleSubmit} disabled={isLoading} type="button">
+            <button
+              onClick={() => handleSubmit()}
+              disabled={isLoading || !resumeText.trim()}
+              type="button"
+            >
               {isLoading ? "Analyzing..." : "Analyze Resume"}
             </button>
 
@@ -220,7 +334,7 @@ ${feedback.nextSteps.map((item) => `- ${item}`).join("\n")}
           {!feedback && !isLoading && !error && (
             <div className="empty-state">
               <h2>No analysis yet</h2>
-<p>Paste text and click Analyze Resume.</p>
+              <p>Paste text or upload a PDF, then click Analyze Resume.</p>
             </div>
           )}
 
@@ -238,7 +352,9 @@ ${feedback.nextSteps.map((item) => `- ${item}`).join("\n")}
             <div className="feedback-wrapper">
               <div className="results-topbar">
                 <div className="mode-badge">
-                  {feedback.mode === "ai" ? "AI Review Mode" : "Mock Review Mode"}
+                  {feedback.mode === "ai"
+                    ? "AI Review Mode"
+                    : "Mock Review Mode"}
                 </div>
               </div>
 
@@ -255,34 +371,34 @@ ${feedback.nextSteps.map((item) => `- ${item}`).join("\n")}
                 <p>{feedback.overallImpression}</p>
               </div>
 
-              <div className="feedback-grid improved-feedback-grid">
-  <div className="feedback-section strengths-section">
-    <h3>Strengths</h3>
-    <ul>
-      {feedback.strengths.map((item, index) => (
-        <li key={index}>{item}</li>
-      ))}
-    </ul>
-  </div>
+              <div className="improved-feedback-grid">
+                <div className="feedback-section strengths-section">
+                  <h3>Strengths</h3>
+                  <ul>
+                    {feedback.strengths.map((item, index) => (
+                      <li key={index}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
 
-  <div className="feedback-section improvements-section">
-    <h3>Improvements</h3>
-    <ul>
-      {feedback.improvements.map((item, index) => (
-        <li key={index}>{item}</li>
-      ))}
-    </ul>
-  </div>
+                <div className="feedback-section improvements-section">
+                  <h3>Improvements</h3>
+                  <ul>
+                    {feedback.improvements.map((item, index) => (
+                      <li key={index}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
 
-  <div className="feedback-section nextsteps-section nextsteps-wide">
-    <h3>Next Steps</h3>
-    <ul>
-      {feedback.nextSteps.map((item, index) => (
-        <li key={index}>{item}</li>
-      ))}
-    </ul>
-  </div>
-</div>
+                <div className="feedback-section nextsteps-section nextsteps-wide">
+                  <h3>Next Steps</h3>
+                  <ul>
+                    {feedback.nextSteps.map((item, index) => (
+                      <li key={index}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
             </div>
           )}
         </section>

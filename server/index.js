@@ -1,3 +1,6 @@
+const multer = require("multer");
+const pdfParse = require("pdf-parse");
+
 const express = require("express");
 const cors = require("cors");
 const OpenAI = require("openai");
@@ -18,6 +21,9 @@ app.use(express.json());
 app.get("/", (req, res) => {
   res.send("Backend is running.");
 });
+
+const storage = multer.memoryStorage();
+const upload = multer({ storage });
 
 function runMockAnalysis(resumeText) {
   const lowerText = resumeText.toLowerCase();
@@ -222,6 +228,40 @@ app.post("/api/review-resume", async (req, res) => {
     res.status(500).json({
       error: "Something went wrong while analyzing the resume.",
     });
+  }
+});
+
+app.post("/api/upload-resume", upload.single("resume"), async (req, res) => {
+  try {
+    console.log("Upload route hit");
+
+    if (!req.file) {
+      console.log("No file received");
+      return res.status(400).json({ error: "No PDF file uploaded." });
+    }
+
+    console.log("Uploaded file info:", {
+      originalname: req.file.originalname,
+      mimetype: req.file.mimetype,
+      size: req.file.size,
+    });
+
+    const data = await pdfParse(req.file.buffer);
+
+    console.log("PDF parsed successfully");
+    console.log("Extracted text preview:", data.text?.slice(0, 200));
+
+    const extractedText = data.text?.trim();
+
+    if (!extractedText) {
+      return res.status(400).json({ error: "Could not extract text from PDF." });
+    }
+
+    res.json({ text: extractedText });
+  } catch (error) {
+    console.error("PDF upload error full object:", error);
+    console.error("PDF upload error message:", error.message);
+    res.status(500).json({ error: "Failed to process PDF file." });
   }
 });
 
