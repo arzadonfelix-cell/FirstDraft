@@ -2,18 +2,20 @@ import { Link } from "react-router-dom";
 
 function Tips() {
   return (
-    <div className="card">
+    <div className="tips-page">
       <Link to="/" className="back-link">
         ← Back to Home
       </Link>
 
-      <h1>Resume Tips for First-Year Students</h1>
-      <p>
-        You do not need a perfect resume to apply for internships. You need a
-        clear, honest, well-structured one that shows potential.
-      </p>
+      <div className="tips-card tips-card-accent">
+        <h1>Resume Tips for First-Year Students</h1>
+        <p>
+          You do not need a perfect resume to apply for internships. You need a
+          clear, honest, well-structured one that shows potential.
+        </p>
+      </div>
 
-      <div className="tips-section">
+      <div className="tips-card tips-card-blue">
         <h2>What to Include</h2>
         <ul>
           <li>Education with your degree, school, and expected graduation year</li>
@@ -24,7 +26,7 @@ function Tips() {
         </ul>
       </div>
 
-      <div className="tips-section">
+      <div className="tips-card tips-card-red">
         <h2>Common Mistakes</h2>
         <ul>
           <li>Being too vague in bullet points</li>
@@ -35,7 +37,7 @@ function Tips() {
         </ul>
       </div>
 
-      <div className="tips-section">
+      <div className="tips-card tips-card-green">
         <h2>Better Action Verbs</h2>
         <p>Try using stronger words like these:</p>
         <div className="verbs-grid">
@@ -54,7 +56,7 @@ function Tips() {
         </div>
       </div>
 
-      <div className="tips-section">
+      <div className="tips-card tips-card-purple">
         <h2>Quick Advice</h2>
         <ul>
           <li>Keep it to one page</li>

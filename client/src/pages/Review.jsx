@@ -79,7 +79,7 @@ Python, React, JavaScript, Excel, teamwork, communication`;
 
       setFeedback(data);
     } catch (err) {
-      setError(err.message);
+      setError(err.message || "Something went wrong.");
     } finally {
       setIsLoading(false);
     }
@@ -128,99 +128,165 @@ ${feedback.nextSteps.map((item) => `- ${item}`).join("\n")}
     }
   }
 
+  const wordCount = resumeText.trim()
+    ? resumeText.trim().split(/\s+/).length
+    : 0;
+
   return (
-    <div className="card">
+    <div className="review-page">
       <Link to="/" className="back-link">
         ← Back to Home
       </Link>
 
-      <h1>Resume Review</h1>
-      <p>Paste your resume below or load a sample to test the tool.</p>
-
-      <div className="sample-row">
-        <button className="secondary-button" onClick={() => loadSample("weak")}>
-          Weak Resume
-        </button>
-        <button className="secondary-button" onClick={() => loadSample("decent")}>
-          Decent Resume
-        </button>
-        <button className="secondary-button" onClick={() => loadSample("strong")}>
-          Strong Resume
-        </button>
-      </div>
-
-      <textarea
-        placeholder="Paste your resume here..."
-        value={resumeText}
-        onChange={(e) => setResumeText(e.target.value)}
-      />
-
-      <div className="button-row">
-        <button onClick={handleSubmit} disabled={isLoading}>
-          {isLoading ? "Analyzing..." : "Analyze Resume"}
-        </button>
-
-        {feedback && (
-          <button className="secondary-button" onClick={handleCopyFeedback}>
-            {copied ? "Copied!" : "Copy Feedback"}
-          </button>
-        )}
-      </div>
-
-      {error && <p className="error-text">{error}</p>}
-
-{feedback && (
-  <div className="feedback-wrapper">
-    <div className="mode-badge">
-      {feedback.mode === "ai" ? "AI Review Mode" : "Mock Review Mode"}
-    </div>
-{feedback && (
-  <p className="disclaimer">
-    This feedback is meant to guide improvement and may miss context. Always
-    review suggestions critically before applying them.
-  </p>
-)}
-    <div className="score-box">
-      <h2>Resume Readiness Score</h2>
-      <p className="score-number">{feedback.score}/10</p>
-      <p className="score-label">{feedback.scoreLabel}</p>
-    </div>
-
-    <div className="overall-box">
-            <h2>Overall Impression</h2>
-            <p>{feedback.overallImpression}</p>
-          </div>
-
-          <div className="feedback-grid">
-            <div className="feedback-section strengths-section">
-              <h3>Strengths</h3>
-              <ul>
-                {feedback.strengths.map((item, index) => (
-                  <li key={index}>{item}</li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="feedback-section improvements-section">
-              <h3>Improvements</h3>
-              <ul>
-                {feedback.improvements.map((item, index) => (
-                  <li key={index}>{item}</li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="feedback-section nextsteps-section">
-              <h3>Next Steps</h3>
-              <ul>
-                {feedback.nextSteps.map((item, index) => (
-                  <li key={index}>{item}</li>
-                ))}
-              </ul>
-            </div>
-          </div>
+      <div className="review-header">
+        <div>
+          <h1>Resume Review</h1>
+          <p className="review-subtext">
+            Paste your resume below, test with a sample, and get structured
+            feedback on strengths, gaps, and next steps.
+          </p>
         </div>
-      )}
+      </div>
+
+      <div className="review-layout">
+        <section className="review-panel input-panel">
+          <div className="panel-top">
+            <h2>Your Resume</h2>
+            <p className="panel-text">
+              
+            </p>
+          </div>
+
+          <div className="sample-row">
+            <button
+              className="secondary-button"
+              onClick={() => loadSample("weak")}
+              type="button"
+            >
+              Load Weak Sample
+            </button>
+            <button
+              className="secondary-button"
+              onClick={() => loadSample("decent")}
+              type="button"
+            >
+              Load Decent Sample
+            </button>
+            <button
+              className="secondary-button"
+              onClick={() => loadSample("strong")}
+              type="button"
+            >
+              Load Strong Sample
+            </button>
+          </div>
+
+          <textarea
+            placeholder="Paste your resume here..."
+            value={resumeText}
+            onChange={(e) => setResumeText(e.target.value)}
+          />
+
+          <div className="textarea-meta">
+            <span>{wordCount} words</span>
+            <span>{resumeText.length} characters</span>
+          </div>
+
+          <div className="button-row">
+            <button onClick={handleSubmit} disabled={isLoading} type="button">
+              {isLoading ? "Analyzing..." : "Analyze Resume"}
+            </button>
+
+            {feedback && (
+              <button
+                className="secondary-button"
+                onClick={handleCopyFeedback}
+                type="button"
+              >
+                {copied ? "Copied!" : "Copy Feedback"}
+              </button>
+            )}
+          </div>
+
+          {error && <p className="error-text">{error}</p>}
+
+          <p className="disclaimer">
+            This feedback is meant to guide improvement and may miss context.
+            Review suggestions critically before applying them.
+          </p>
+        </section>
+
+        <section className="review-panel results-panel">
+          {!feedback && !isLoading && !error && (
+            <div className="empty-state">
+              <h2>No analysis yet</h2>
+<p>Paste text and click Analyze Resume.</p>
+            </div>
+          )}
+
+          {isLoading && (
+            <div className="loading-state">
+              <div className="loading-spinner"></div>
+              <h2>Analyzing your resume...</h2>
+              <p>
+                Checking structure, content coverage, and overall presentation.
+              </p>
+            </div>
+          )}
+
+          {feedback && !isLoading && (
+            <div className="feedback-wrapper">
+              <div className="results-topbar">
+                <div className="mode-badge">
+                  {feedback.mode === "ai" ? "AI Review Mode" : "Mock Review Mode"}
+                </div>
+              </div>
+
+              <div className="score-box premium-score-box">
+                <div>
+                  <h2>Resume Readiness Score</h2>
+                  <p className="score-label">{feedback.scoreLabel}</p>
+                </div>
+                <p className="score-number">{feedback.score}/10</p>
+              </div>
+
+              <div className="overall-box">
+                <h2>Overall Impression</h2>
+                <p>{feedback.overallImpression}</p>
+              </div>
+
+              <div className="feedback-grid improved-feedback-grid">
+  <div className="feedback-section strengths-section">
+    <h3>Strengths</h3>
+    <ul>
+      {feedback.strengths.map((item, index) => (
+        <li key={index}>{item}</li>
+      ))}
+    </ul>
+  </div>
+
+  <div className="feedback-section improvements-section">
+    <h3>Improvements</h3>
+    <ul>
+      {feedback.improvements.map((item, index) => (
+        <li key={index}>{item}</li>
+      ))}
+    </ul>
+  </div>
+
+  <div className="feedback-section nextsteps-section nextsteps-wide">
+    <h3>Next Steps</h3>
+    <ul>
+      {feedback.nextSteps.map((item, index) => (
+        <li key={index}>{item}</li>
+      ))}
+    </ul>
+  </div>
+</div>
+            </div>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

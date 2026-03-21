@@ -1,26 +1,39 @@
-import { Link, useLocation } from "react-router-dom";
+import { NavLink, Link } from "react-router-dom";
 
 function Navbar() {
-  const location = useLocation();
-
-  function isActive(path) {
-    return location.pathname === path ? "nav-link active-link" : "nav-link";
-  }
-
   return (
     <nav className="navbar">
-      <div className="nav-brand">FirstDraft</div>
+      <Link to="/" className="brand-text">
+        First<span className="brand-accent">Draft</span>
+      </Link>
 
       <div className="nav-links">
-        <Link to="/" className={isActive("/")}>
+        <NavLink
+          to="/"
+          className={({ isActive }) =>
+            isActive ? "nav-link active-link" : "nav-link"
+          }
+        >
           Home
-        </Link>
-        <Link to="/review" className={isActive("/review")}>
+        </NavLink>
+
+        <NavLink
+          to="/review"
+          className={({ isActive }) =>
+            isActive ? "nav-link active-link" : "nav-link"
+          }
+        >
           Review
-        </Link>
-        <Link to="/tips" className={isActive("/tips")}>
+        </NavLink>
+
+        <NavLink
+          to="/tips"
+          className={({ isActive }) =>
+            isActive ? "nav-link active-link" : "nav-link"
+          }
+        >
           Tips
-        </Link>
+        </NavLink>
       </div>
     </nav>
   );
